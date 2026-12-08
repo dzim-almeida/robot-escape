@@ -10,8 +10,8 @@ import java.awt.image.ImageObserver;
  */
 public class Entidade implements Desenhavel {
 
-    protected int linha;
-    protected int coluna;
+    protected volatile int linha;
+    protected volatile int coluna;
 
     public Entidade(int linha, int coluna) {
         this.linha = linha;
