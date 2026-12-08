@@ -3,7 +3,7 @@
 ![Prévia animada do mapa](../assets/mapa/mapa-preview.gif)
 
 Labirinto de fábrica de **24 colunas × 18 linhas**, tile de **32 px** → área de jogo de 768 × 576 px.
-Os corredores têm 1 casa de largura e há algumas voltas (caminhos alternativos), para o robô e os drones poderem contornar uns aos outros.
+Os corredores têm 1 casa de largura. Há várias voltas e quase todos os becos sem saída têm uma segunda saída (restam só 3), para o robô sempre conseguir fugir dos drones.
 A prévia acima é gerada por `tools/gerar_sprites.py` e mostra o mapa em movimento. O chão e as paredes são estáticos; só as máquinas e os itens se mexem.
 
 ## Grade lógica
@@ -13,9 +13,9 @@ A lógica do jogo usa só quatro caracteres: `W` parede/máquina, `.` chão, `G`
 ```
    012345678901234567890123
  0 WWWWWWWWWWWWWWWWWWWWWWWW
- 1 W...W.........W.....W..P
- 2 WWW.WWWWW.WWW.WWW.W.W.WW
- 3 W.W.....W.W.W.W.......WW
+ 1 W.............W........P
+ 2 W.W.WWWWW.WWW.WWW.W.W.WW
+ 3 W.......W.W.W.W.......WW
  4 W.WWWWW.W.W.W.W.WWWWWWWW
  5 W.....W.W.W...W.......WW
  6 W.WWWWW.W.W.W.WWW.WWW.WW
@@ -23,11 +23,11 @@ A lógica do jogo usa só quatro caracteres: `W` parede/máquina, `.` chão, `G`
  8 W.W.W.WWW.WWWWW.W.WWW.WW
  9 W.W.W...W...W...W.W...WW
 10 W.W.WWW.W.W.W.WWW.W.WWWW
-11 W.W.W...W.W.......W...WW
+11 W...W...W.W.......W...WW
 12 WWW.W.WWW.W.WWW.W.WWW.WW
-13 W...W.....W.W.W.W...W.WW
+13 W...W.....W...W.W...W.WW
 14 W.WWW.WWWWW.W.W.W.W.W.WW
-15 WG..........W.......W.WW
+15 WG..........W.........WW
 16 WWWWWWWWWWWWWWWWWWWWWWWW
 17 WWWWWWWWWWWWWWWWWWWWWWWW
 ```
@@ -39,9 +39,9 @@ Para colar em `Mapa.java`:
 ```java
 private static final String[] GRADE = {
     "WWWWWWWWWWWWWWWWWWWWWWWW",
-    "W...W.........W.....W..P",
-    "WWW.WWWWW.WWW.WWW.W.W.WW",
-    "W.W.....W.W.W.W.......WW",
+    "W.............W........P",
+    "W.W.WWWWW.WWW.WWW.W.W.WW",
+    "W.......W.W.W.W.......WW",
     "W.WWWWW.W.W.W.W.WWWWWWWW",
     "W.....W.W.W...W.......WW",
     "W.WWWWW.W.W.W.WWW.WWW.WW",
@@ -49,11 +49,11 @@ private static final String[] GRADE = {
     "W.W.W.WWW.WWWWW.W.WWW.WW",
     "W.W.W...W...W...W.W...WW",
     "W.W.WWW.W.W.W.WWW.W.WWWW",
-    "W.W.W...W.W.......W...WW",
+    "W...W...W.W.......W...WW",
     "WWW.W.WWW.W.WWW.W.WWW.WW",
-    "W...W.....W.W.W.W...W.WW",
+    "W...W.....W...W.W...W.WW",
     "W.WWW.WWWWW.W.W.W.W.W.WW",
-    "WG..........W.......W.WW",
+    "WG..........W.........WW",
     "WWWWWWWWWWWWWWWWWWWWWWWW",
     "WWWWWWWWWWWWWWWWWWWWWWWW"
 };
@@ -66,22 +66,22 @@ Segunda grade, só para o `DrawPanel` escolher o desenho de cada casa. Ela não 
 ```
    012345678901234567890123
  0 BBBBBBBBBBBBBBBBBBBBBBBB
- 1 B...y.........#.....#..P
- 2 B##.eeeee.x##.x##.x.#.#B
- 3 B.#.....#.#.#.#.......yB
- 4 B.p####.#.#.#.#.#eeeeeeB
- 5 B.....r.#.#...p.......#B
- 6 B.eeeee.#.#.#.###.x##.rB
- 7 B...#...#.p...........#B
- 8 B.#.#.x##.####c.#.###.#B
- 9 B.#.#...#...#...#.c...yB
-10 B.p.###.#.r.#.###.#.###B
-11 B.#.#...#.#.......#...#B
-12 B##.#.c##.#.eee.#.###.pB
-13 B...#.....r.#.y.#...#.#B
-14 B.###.#####.#.#.#.v.#.#B
-15 BG..........#.......#.#B
-16 By###y##x######v#####v#B
+ 1 B.............y........P
+ 2 B.#.eeeee.###.###.#.#.xB
+ 3 B.......#.#.#.#.......#B
+ 4 B.#y##r.#.#.p.#.xeeeeeeB
+ 5 B.....#.#.#...#.......cB
+ 6 B.eeeee.#.#.#.###.#v#.#B
+ 7 B...#...y.#...........#B
+ 8 B.#.r.###.#y##c.#.###.#B
+ 9 B.#.#...#...#...#.y...#B
+10 B.#.###.#.#.#.###.#.#v#B
+11 B...y...#.p.......#...#B
+12 Br#.#.###.#.eee.#.p##.#B
+13 B...#.....#...#.#...#.#B
+14 B.###.##v##.p.#.#.#.#.cB
+15 BG..........#.........#B
+16 B#r##y##########p##y###B
 17 BBBBBBBBBBBBBBBBBBBBBBBB
 ```
 
@@ -121,7 +121,7 @@ Image acao = Toolkit.getDefaultToolkit().createImage(bytesGif);               //
 | Baterias (5) | (1, 7), (15, 17), (11, 9), (5, 15), (7, 1) |
 | Drones (4) | (1, 21), (9, 21), (1, 1), (1, 13) |
 
-Validação feita na geração: as 184 casas livres são todas alcançáveis a partir da estação; baterias, drones e a casa em frente ao portão ficam em casas alcançáveis. O menor caminho da estação até o portão tem 40 passos.
+Validação feita na geração: as 191 casas livres são todas alcançáveis a partir da estação; baterias, drones e a casa em frente ao portão ficam em casas alcançáveis. O menor caminho da estação até o portão tem 40 passos.
 
 ## Sprites (`assets/sprites/`, 32 × 32 px)
 

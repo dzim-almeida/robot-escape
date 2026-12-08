@@ -9,7 +9,8 @@ N_DRONES = 4
 N_ESTEIRAS = 4                                   # trechos de esteira
 N_CAIXAS = 12
 MAQUINAS = {'p': 5, 'r': 4, 'v': 3, 'c': 3}       # pegador, prensa, ventilador, painel
-PROB_LACO = 0.14      # chance de abrir uma parede extra (cria voltas no labirinto)
+PROB_LACO = 0.14
+PROB_ABRIR_BECO = 0.7   # chance de cada beco sem saida ganhar uma segunda saida      # chance de abrir uma parede extra (cria voltas no labirinto)
 
 def gerar(seed=SEMENTE):
     rnd = random.Random(seed)
@@ -34,6 +35,26 @@ def gerar(seed=SEMENTE):
                 if ni < nl and nj < nc and g[i + ni + 1][j + nj + 1] == 'W' and rnd.random() < PROB_LACO:
                     g[i + ni + 1][j + nj + 1] = '.'
     return g
+
+def becos(g):
+    """Casas livres com uma unica vizinha livre (becos sem saida)."""
+    out = []
+    for r in range(1, R - 1):
+        for c in range(1, C - 1):
+            if g[r][c] in '.G':
+                n = sum(g[r + dr][c + dc] in '.GP' for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if n == 1: out.append((r, c))
+    return out
+
+def abrir_becos(g, rnd):
+    """Derruba uma parede ao lado de cada beco escolhido, ligando-o a outro corredor."""
+    for (r, c) in becos(g):
+        if rnd.random() > PROB_ABRIR_BECO: continue
+        opcoes = [(r + dr, c + dc) for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                  if g[r + dr][c + dc] == 'W' and 1 <= r + 2 * dr <= 15 and 1 <= c + 2 * dc <= 21
+                  and g[r + 2 * dr][c + 2 * dc] == '.']
+        if opcoes:
+            pr, pc = rnd.choice(opcoes); g[pr][pc] = '.'
 
 def bfs(g, ini):
     dist = {ini: 0}; q = deque([ini])
@@ -87,6 +108,9 @@ def decorar(g):
 
 def main():
     g = gerar()
+    antes = len(becos(g))
+    abrir_becos(g, random.Random(SEMENTE + 100))
+    print('becos sem saida:', antes, '->', len(becos(g)))
     est = (15, 1); portao = (1, 23)
     g[est[0]][est[1]] = 'G'
     g[portao[0]][portao[1] - 1] = '.'      # casa colada ao portao
