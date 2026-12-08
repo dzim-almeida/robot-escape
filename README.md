@@ -218,19 +218,54 @@ robot-escape/
 - [x] **Sobrecarga** — construtores `Robo(mapa)` e `Robo(mapa, passoMs)`; `Mapa.ehParede(int, int)` e `ehParede(Entidade)`
 - [x] **Sobrescrita** — `desenhar()` e `mover()` redefinidos nas subclasses
 
-## 8. Como rodar
+## 8. Como executar
 
-Requer JDK 17 ou superior.
+Repositório: https://github.com/dzim-almeida/robot-escape
 
-**IntelliJ IDEA:** `File > Open` na pasta `robot-escape`, marque `src` como *Sources Root* (botão direito > *Mark Directory as*), abra `Main.java` e clique em *Run*.
+### Requisitos
 
-**Terminal (na pasta do projeto, pois os sprites são lidos de `assets/`):**
+- JDK 17 ou superior (`java -version` para conferir)
+- Git (ou baixe o ZIP pelo botão *Code* do GitHub)
+
+### Passo 1 — baixar o projeto
+
+```bash
+git clone https://github.com/dzim-almeida/robot-escape.git
+cd robot-escape
+```
+
+### Passo 2a — pelo IntelliJ IDEA
+
+1. `File > Open` e escolha a pasta `robot-escape`.
+2. Clique com o botão direito em `src` > *Mark Directory as* > *Sources Root*.
+3. Em `File > Project Structure > Project`, escolha um SDK 17 ou superior.
+4. Abra `src/br/ufc/quixada/robotescape/Main.java` e clique no ▶ ao lado de `main`.
+5. Se os sprites não aparecerem: *Run > Edit Configurations* e confira se **Working directory** é a pasta `robot-escape`.
+
+### Passo 2b — pelo terminal (na pasta do projeto)
 
 ```bash
 mkdir -p out
 javac -d out $(find src -name "*.java")
 java -cp out br.ufc.quixada.robotescape.Main
 ```
+
+No Windows (PowerShell):
+
+```powershell
+mkdir out -Force
+javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
+java -cp out br.ufc.quixada.robotescape.Main
+```
+
+> Execute sempre a partir da pasta do projeto: os sprites são lidos de `assets/sprites/`.
+
+### Controles
+
+| Tecla | Ação |
+|---|---|
+| Setas ou W A S D | mover o robô |
+| R | reiniciar (após vitória ou derrota) |
 
 ## 9. Fluxo de trabalho no Git
 
