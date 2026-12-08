@@ -24,7 +24,8 @@ Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **esta
 | Pontuação | **entrega** na estação (0 a 5), não a coleta |
 | Bloqueios | paredes, máquinas, bordas e o portão fechado |
 | Movimento dos drones | andam pelo mapa todo, cada um na sua própria Thread (ver abaixo) |
-| Derrota | drone na mesma casa do robô |
+| Vidas | 3; drone na mesma casa do robô tira 1 vida, o robô volta à estação, solta a bateria que levava e fica 2 s invencível |
+| Derrota | 0 vidas |
 | Vitória | 5 entregas abrem o portão; chegar nele vence |
 
 Exemplo do HUD: 2 entregas → 270 − 2×15 = 240 ms; 3 coletas → 420 − 3×35 = 315 ms.
