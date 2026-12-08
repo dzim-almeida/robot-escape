@@ -14,13 +14,24 @@ import br.ufc.quixada.robotescape.modelo.Robo;
 public class GameKeyHandler extends KeyAdapter {
 
     private final Robo robo;
+    private final Runnable aoReiniciar;
 
     public GameKeyHandler(Robo robo) {
+        this(robo, null);
+    }
+
+    /** Sobrecarga de construtor: a tecla R chama aoReiniciar (novo jogo depois de vitória ou derrota). */
+    public GameKeyHandler(Robo robo, Runnable aoReiniciar) {
         this.robo = robo;
+        this.aoReiniciar = aoReiniciar;
     }
 
     @Override
     public void keyPressed(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.VK_R && aoReiniciar != null) {
+            aoReiniciar.run();
+            return;
+        }
         Direcao d = paraDirecao(e.getKeyCode());
         if (d != null) {
             robo.setDirecao(d);
