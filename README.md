@@ -86,7 +86,7 @@ Em palavras:
 classDiagram
     class Desenhavel {
         <<interface>>
-        +desenhar(Graphics2D g, int tam)
+        +desenhar(Graphics2D g, int tam, ImageObserver obs)
     }
     class Movel {
         <<interface>>
@@ -96,7 +96,7 @@ classDiagram
         #int linha
         #int coluna
         +Entidade(int linha, int coluna)
-        +desenhar(Graphics2D g, int tam)
+        +desenhar(Graphics2D g, int tam, ImageObserver obs)
         +mesmaCasa(Entidade outra) boolean
     }
     class Robo {
@@ -105,19 +105,19 @@ classDiagram
         -int passoMs
         +Robo(int l, int c)
         +Robo(int l, int c, int passoMs)
-        +desenhar(Graphics2D g, int tam)
+        +desenhar(Graphics2D g, int tam, ImageObserver obs)
         +mover()
     }
     class Drone {
         -int passoMs
         -int direcao
         -Random sorteio
-        +desenhar(Graphics2D g, int tam)
+        +desenhar(Graphics2D g, int tam, ImageObserver obs)
         +mover()
     }
     class Bateria {
         -boolean coletada
-        +desenhar(Graphics2D g, int tam)
+        +desenhar(Graphics2D g, int tam, ImageObserver obs)
     }
     class Mapa {
         +ehParede(int l, int c) boolean
