@@ -1,11 +1,11 @@
 # Robot Escape
 
-Trabalho Final de Programação Orientada a Objetos (Java + Swing).
+Trabalho Final de Programação Orientada a Objetos (Java + Swing, desenvolvido no IntelliJ IDEA).
 O design visual do jogo (mapa, HUD e personagens) está no board do projeto; este documento cobre o restante: regras, fluxo, arquitetura e checklist.
 
 ## 1. Ideia do jogo
 
-Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **2 drones** de patrulha.
+Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **2 drones** que andam pelo mapa todo.
 
 | Papel no enunciado | No jogo | Classe |
 |---|---|---|
@@ -23,6 +23,7 @@ Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **esta
 | Coleta | só com o compartimento vazio; a bateria some do chão e aparece no robô |
 | Pontuação | **entrega** na estação (0 a 5), não a coleta |
 | Bloqueios | paredes, máquinas, bordas e o portão fechado |
+| Movimento dos drones | andam pelo mapa todo, cada um na sua própria Thread (ver abaixo) |
 | Derrota | drone na mesma casa do robô |
 | Vitória | 5 entregas abrem o portão; chegar nele vence |
 
@@ -52,10 +53,19 @@ WWWWWWWWWWWWWWW   linha 10
 | Baterias | (1, 4), (1, 12), (7, 12), (9, 3), (9, 10) |
 | Estação `G` | (5, 1) |
 | Portão `P` | (5, 14) |
-| Drone 1 | começa em (3, 6); patrulha a linha 3, colunas 3 a 9 |
-| Drone 2 | começa em (2, 13); patrulha a coluna 13, linhas 2 a 8 |
+| Drone 1 | começa em (3, 6) |
+| Drone 2 | começa em (2, 13) |
 
-*O traçado do drone 2 foi tirado da imagem do PDF (o texto só descreve o drone 1) — confirmar.*
+### Como o drone anda
+
+Cada drone tem a sua `DroneThread`. A cada passo (`passoMs`):
+
+1. tenta seguir na direção atual;
+2. se a casa à frente é parede, ou com pequena chance a cada passo, sorteia uma nova direção entre as casas livres vizinhas;
+3. evita voltar por onde veio, a menos que seja o único caminho (beco sem saída);
+4. nunca entra no portão `P`.
+
+O sorteio usa `java.util.Random`, então o robô precisa observar o drone e escolher a hora de passar.
 
 ## 3. Fluxo do programa
 
@@ -70,7 +80,7 @@ flowchart TD
     G -- tecla --> H["GameKeyHandler muda a direção do Robo"]
     H --> G
     G -- cada passo --> I["LoopDoJogo move o Robo se a casa está livre"]
-    G -- cada passo --> J["DroneThread move o Drone na rota"]
+    G -- cada passo --> J["DroneThread move o Drone (direção atual ou sorteada)"]
     I --> K["Jogo verifica colisões e pontos"]
     J --> K
     K --> L["repaint() no DrawPanel e atualização do HUDPanel"]
@@ -84,7 +94,7 @@ Em palavras:
 1. `Main` abre a janela `MainFramePanel`.
 2. A janela cria o `Jogo` (modelo) e as telas `HUDPanel` e `DrawPanel`.
 3. O `GameKeyHandler` só **registra a direção** pedida; quem anda é o `LoopDoJogo`, respeitando o passo em ms.
-4. Cada `DroneThread` dorme `passoMs`, anda uma casa na rota e inverte no fim.
+4. Cada `DroneThread` dorme `passoMs`, anda uma casa (direção atual ou sorteada, ver "Como o drone anda").
 5. A cada passo, o `Jogo` testa colisões, atualiza os pontos e pede `repaint()`.
 6. Vitória ou derrota param as threads e mostram o status no HUD.
 
@@ -120,7 +130,8 @@ classDiagram
     }
     class Drone {
         -int passoMs
-        -int sentido
+        -int direcao
+        -Random sorteio
         +desenhar(Graphics2D g, int tam)
         +mover()
     }
@@ -159,7 +170,7 @@ Camadas:
 
 ## 5. Estrutura de pastas
 
-Projeto Eclipse, no mesmo padrão do repositório de exemplo da disciplina.
+Mesmo padrão de pacotes do repositório de exemplo da disciplina (`br.ufc.quixada`), em projeto IntelliJ.
 
 ```
 robot-escape/
@@ -192,7 +203,7 @@ robot-escape/
 |---|---|---|
 | 1 | Mapa e baterias | `Mapa`, `Bateria`, `List<Bateria>` |
 | 2 | Robô e teclado | `Robo`, `GameKeyHandler` |
-| 3 | Drones e rotas | `Drone`, `DroneThread` |
+| 3 | Drones e movimento aleatório | `Drone`, `DroneThread` |
 | 4 | Desenho e HUD | `DrawPanel`, `HUDPanel` |
 | Em grupo | Base e integração | `Entidade`, `Desenhavel`, `Movel`, `Jogo`, `MainFramePanel`, `Main` |
 
@@ -227,11 +238,35 @@ robot-escape/
 
 Requer JDK 17 ou superior.
 
+**IntelliJ IDEA:** `File > Open` na pasta `robot-escape`, marque `src` como *Sources Root* (botão direito > *Mark Directory as*), abra `Main.java` e clique em *Run*.
+
+**Terminal:**
+
 ```bash
-cd robot-escape
-mkdir -p bin
-javac -d bin $(find src -name "*.java")
-java -cp bin br.ufc.quixada.robotescape.Main
+mkdir -p out
+javac -d out $(find src -name "*.java")
+java -cp out br.ufc.quixada.robotescape.Main
 ```
 
-Ou importe a pasta como projeto Java no Eclipse e execute `Main`.
+## 9. Fluxo de trabalho no Git
+
+Desenvolvimento orientado a features: cada branch entrega **uma** funcionalidade do jogo e nasce da `main`.
+
+| Prefixo | Uso | Exemplo |
+|---|---|---|
+| `feature/` | funcionalidade nova | `feature/mapa-e-baterias` |
+| `docs/` | documentação | `docs/readme-regras-e-arquitetura` |
+| `fix/` | correção de bug | `fix/colisao-robo-drone` |
+
+Branches planejados (um por frente):
+
+| Branch | Entrega |
+|---|---|
+| `feature/base-entidade-e-interfaces` | `Entidade`, `Desenhavel`, `Movel` |
+| `feature/mapa-e-baterias` | `Mapa`, `Bateria`, `List<Bateria>` |
+| `feature/robo-e-teclado` | `Robo`, `GameKeyHandler` |
+| `feature/drones-com-threads` | `Drone`, `DroneThread` |
+| `feature/tela-e-hud` | `MainFramePanel`, `DrawPanel`, `HUDPanel` |
+| `feature/regras-do-jogo` | `Jogo`, `LoopDoJogo`, colisões, pontos, vitória e derrota |
+
+Regras: commits pequenos com mensagem no imperativo ("Adiciona colisão entre robô e drone"), integração na `main` por Pull Request, e a `main` sempre compila.
