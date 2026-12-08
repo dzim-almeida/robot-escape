@@ -53,8 +53,8 @@ O sorteio usa `java.util.Random`, então o robô precisa observar o drone e esco
 flowchart TD
     A["Main.main()"] --> B["new MainFramePanel() — JFrame"]
     B --> C["cria Jogo: Mapa, Robo, List&lt;Bateria&gt;, List&lt;Drone&gt;"]
-    C --> D["monta HUDPanel (topo) + DrawPanel (centro)"]
-    D --> E["liga GameKeyHandler ao DrawPanel"]
+    C --> D["monta DrawPanel (centro) + HUDPanel (embaixo)"]
+    D --> E["liga GameKeyHandler ao DrawPanel (R reinicia)"]
     E --> F["inicia Threads: LoopDoJogo + DroneThread x4"]
     F --> G{"jogo em andamento?"}
     G -- tecla --> H["GameKeyHandler muda a direção do Robo"]
@@ -76,9 +76,9 @@ Em palavras:
 3. O `GameKeyHandler` só **registra a direção** pedida; quem anda é o `LoopDoJogo`, respeitando o passo em ms.
 4. Cada `DroneThread` dorme `passoMs`, anda uma casa (direção atual ou sorteada, ver "Como o drone anda").
 5. A cada passo, o `Jogo` testa colisões, atualiza os pontos e pede `repaint()`.
-6. Vitória ou derrota param as threads e mostram o status no HUD.
+6. Vitória ou derrota param as threads e mostram a mensagem sobre o mapa (R reinicia).
 
-**Cuidado com threads:** o `Jogo` é compartilhado, então os métodos que mexem no estado (`moverRobo`, `coletar`, `entregar`, `verificarColisoes`) são `synchronized`.
+**Cuidado com threads:** o `Jogo` é compartilhado, então os métodos que mexem no estado (`passoDoRobo`, `verificarColisoes`) são `synchronized`.
 
 ## 4. Arquitetura
 
@@ -195,28 +195,28 @@ robot-escape/
 
 ### Telas e eventos
 
-- [ ] `MainFramePanel extends JFrame` — `visao/MainFramePanel`
-- [ ] `DrawPanel extends JPanel` — `visao/DrawPanel` (`paintComponent`)
-- [ ] `GameKeyHandler extends KeyAdapter` — `controle/GameKeyHandler`
-- [ ] `HUDPanel extends JPanel` — `visao/HUDPanel`
+- [x] `MainFramePanel extends JFrame` — `visao/MainFramePanel`
+- [x] `DrawPanel extends JPanel` — `visao/DrawPanel` (`paintComponent`)
+- [x] `GameKeyHandler extends KeyAdapter` — `controle/GameKeyHandler`
+- [x] `HUDPanel extends JPanel` — `visao/HUDPanel`
 
 ### Jogo
 
-- [ ] Pelo menos 3 entidades (Herói, Inimigo, Ouro) — `Robo`, `Drone`, `Bateria`
-- [ ] Desenhar (paint) as 3 entidades — `desenhar()` com imagens GIF animadas (`drawImage`)
-- [ ] Pelo menos 2 entidades se movem — `Robo` e `Drone`
-- [ ] Contagem de pontos — entregas de 0 a 5 no HUD
+- [x] Pelo menos 3 entidades (Herói, Inimigo, Ouro) — `Robo`, `Drone`, `Bateria`
+- [x] Desenhar (paint) as 3 entidades — `desenhar()` com imagens GIF animadas (`drawImage`)
+- [x] Pelo menos 2 entidades se movem — `Robo` e `Drone`
+- [x] Contagem de pontos — entregas de 0 a 5 no HUD
 
 ### Conceitos de POO
 
-- [ ] **Threads** — `LoopDoJogo` e `DroneThread` (×4, uma por drone)
-- [ ] **List** (`ArrayList`/`Vector`) — `ArrayList<Bateria>`, `ArrayList<Drone>`, `ArrayList<Entidade>`
-- [ ] **Herança** (`extends`) — `Robo`, `Drone`, `Bateria` estendem `Entidade`
-- [ ] **Interface** (`implements`) — `Desenhavel` e `Movel`
-- [ ] **Polimorfismo** — o `DrawPanel` percorre `List<Entidade>` e chama `desenhar()`
-- [ ] **Colisão** — `mesmaCasa()`: robô × drone, robô × bateria; robô × parede em `Mapa`
-- [ ] **Sobrecarga** — construtores `Robo(mapa)` e `Robo(mapa, passoMs)`; `Mapa.ehParede(int, int)` e `ehParede(Entidade)`
-- [ ] **Sobrescrita** — `desenhar()` e `mover()` redefinidos nas subclasses
+- [x] **Threads** — `LoopDoJogo` e `DroneThread` (×4, uma por drone)
+- [x] **List** (`ArrayList`/`Vector`) — `ArrayList<Bateria>`, `ArrayList<Drone>`, `ArrayList<Entidade>`
+- [x] **Herança** (`extends`) — `Robo`, `Drone`, `Bateria` estendem `Entidade`
+- [x] **Interface** (`implements`) — `Desenhavel` e `Movel`
+- [x] **Polimorfismo** — o `DrawPanel` percorre `List<Entidade>` e chama `desenhar()`
+- [x] **Colisão** — `mesmaCasa()`: robô × drone, robô × bateria; robô × parede em `Mapa`
+- [x] **Sobrecarga** — construtores `Robo(mapa)` e `Robo(mapa, passoMs)`; `Mapa.ehParede(int, int)` e `ehParede(Entidade)`
+- [x] **Sobrescrita** — `desenhar()` e `mover()` redefinidos nas subclasses
 
 ## 8. Como rodar
 
@@ -224,7 +224,7 @@ Requer JDK 17 ou superior.
 
 **IntelliJ IDEA:** `File > Open` na pasta `robot-escape`, marque `src` como *Sources Root* (botão direito > *Mark Directory as*), abra `Main.java` e clique em *Run*.
 
-**Terminal:**
+**Terminal (na pasta do projeto, pois os sprites são lidos de `assets/`):**
 
 ```bash
 mkdir -p out
