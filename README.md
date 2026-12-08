@@ -103,8 +103,8 @@ classDiagram
         -boolean carregando
         -int entregas
         -int passoMs
-        +Robo(int l, int c)
-        +Robo(int l, int c, int passoMs)
+        +Robo(Mapa mapa)
+        +Robo(Mapa mapa, int passoMs)
         +desenhar(Graphics2D g, int tam, ImageObserver obs)
         +mover()
     }
@@ -144,7 +144,7 @@ Camadas:
 
 | Pacote | Papel | Classes |
 |---|---|---|
-| `modelo` | regras e dados do jogo | `Entidade`, `Desenhavel`, `Movel`, `Robo`, `Drone`, `Bateria`, `Mapa`, `Jogo` |
+| `modelo` | regras e dados do jogo | `Entidade`, `Desenhavel`, `Movel`, `Direcao`, `Robo`, `Drone`, `Bateria`, `Mapa`, `Jogo` |
 | `controle` | entrada e threads | `GameKeyHandler`, `LoopDoJogo`, `DroneThread` |
 | `visao` | telas Swing | `MainFramePanel`, `DrawPanel`, `HUDPanel` |
 
@@ -163,6 +163,7 @@ robot-escape/
     ├── Main.java
     ├── modelo/
     │   ├── Desenhavel.java
+    │   ├── Direcao.java
     │   ├── Movel.java
     │   ├── Entidade.java
     │   ├── Robo.java
@@ -214,7 +215,7 @@ robot-escape/
 - [ ] **Interface** (`implements`) — `Desenhavel` e `Movel`
 - [ ] **Polimorfismo** — o `DrawPanel` percorre `List<Entidade>` e chama `desenhar()`
 - [ ] **Colisão** — `mesmaCasa()`: robô × drone, robô × bateria; robô × parede em `Mapa`
-- [ ] **Sobrecarga** — construtores `Robo(l, c)` e `Robo(l, c, passoMs)`; `Mapa.ehParede(int, int)` e `ehParede(Entidade)`
+- [ ] **Sobrecarga** — construtores `Robo(mapa)` e `Robo(mapa, passoMs)`; `Mapa.ehParede(int, int)` e `ehParede(Entidade)`
 - [ ] **Sobrescrita** — `desenhar()` e `mover()` redefinidos nas subclasses
 
 ## 8. Como rodar
