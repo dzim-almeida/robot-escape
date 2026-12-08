@@ -24,6 +24,8 @@ public class Robo extends Entidade implements Movel {
 
     private final Mapa mapa;
     private volatile Direcao direcao = Direcao.PARADO;
+    private volatile Direcao ultimaPedida = Direcao.PARADO;
+    private volatile boolean toquePendente = false;   // um toque rápido na tecla ainda vale 1 passo
     private int passoMs;
     private int vidas = VIDAS_INICIAIS;
     private int entregas = 0;
@@ -46,6 +48,10 @@ public class Robo extends Entidade implements Movel {
 
     public void setDirecao(Direcao direcao) {
         this.direcao = direcao;
+        if (direcao != Direcao.PARADO) {
+            ultimaPedida = direcao;
+            toquePendente = true;
+        }
     }
 
     public Direcao getDirecao() {
@@ -56,6 +62,10 @@ public class Robo extends Entidade implements Movel {
     @Override
     public void mover() {
         Direcao d = direcao;
+        if (d == Direcao.PARADO && toquePendente) {
+            d = ultimaPedida;   // a tecla foi solta antes do passo: anda mesmo assim
+        }
+        toquePendente = false;
         int novaLinha = linha + d.getDLinha();
         int novaColuna = coluna + d.getDColuna();
         if (d != Direcao.PARADO && !mapa.ehParede(novaLinha, novaColuna)) {
@@ -126,6 +136,7 @@ public class Robo extends Entidade implements Movel {
         }
         setPosicao(Mapa.ESTACAO[0], Mapa.ESTACAO[1]);
         direcao = Direcao.PARADO;
+        toquePendente = false;
         invencivelAte = System.currentTimeMillis() + INVENCIVEL_MS;
         return true;
     }
