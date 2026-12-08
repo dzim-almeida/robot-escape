@@ -5,7 +5,7 @@ O design visual do jogo (mapa, HUD e personagens) está no board do projeto; est
 
 ## 1. Ideia do jogo
 
-Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **2 drones** que andam pelo mapa todo.
+Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **4 drones** que andam pelo mapa todo.
 
 | Papel no enunciado | No jogo | Classe |
 |---|---|---|
@@ -54,7 +54,7 @@ flowchart TD
     B --> C["cria Jogo: Mapa, Robo, List&lt;Bateria&gt;, List&lt;Drone&gt;"]
     C --> D["monta HUDPanel (topo) + DrawPanel (centro)"]
     D --> E["liga GameKeyHandler ao DrawPanel"]
-    E --> F["inicia Threads: LoopDoJogo + DroneThread x2"]
+    E --> F["inicia Threads: LoopDoJogo + DroneThread x4"]
     F --> G{"jogo em andamento?"}
     G -- tecla --> H["GameKeyHandler muda a direção do Robo"]
     H --> G
@@ -207,7 +207,7 @@ robot-escape/
 
 ### Conceitos de POO
 
-- [ ] **Threads** — `LoopDoJogo` e `DroneThread` (×2)
+- [ ] **Threads** — `LoopDoJogo` e `DroneThread` (×4, uma por drone)
 - [ ] **List** (`ArrayList`/`Vector`) — `ArrayList<Bateria>`, `ArrayList<Drone>`, `ArrayList<Entidade>`
 - [ ] **Herança** (`extends`) — `Robo`, `Drone`, `Bateria` estendem `Entidade`
 - [ ] **Interface** (`implements`) — `Desenhavel` e `Movel`

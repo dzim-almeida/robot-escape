@@ -5,6 +5,10 @@ from collections import deque
 
 R, C = 18, 24
 SEMENTE = 7
+N_DRONES = 4
+N_ESTEIRAS = 4                                   # trechos de esteira
+N_CAIXAS = 12
+MAQUINAS = {'p': 5, 'r': 4, 'v': 3, 'c': 3}       # pegador, prensa, ventilador, painel
 PROB_LACO = 0.14      # chance de abrir uma parede extra (cria voltas no labirinto)
 
 def gerar(seed=SEMENTE):
@@ -41,6 +45,46 @@ def bfs(g, ini):
                 dist[n] = dist[(r, c)] + 1; q.append(n)
     return dist
 
+def decorar(g):
+    """Escolhe o visual de cada W: poucas maquinas espalhadas, algumas caixas e o resto muro liso.
+    Letras: B borda, # muro, e esteira, p pegador, r prensa, v ventilador, c painel, x/y caixas."""
+    rnd = random.Random(11)
+    dec = [[('#' if ch == 'W' else ch) for ch in row] for row in g]
+    for r in range(R):
+        for c in range(C):
+            if g[r][c] == 'W' and (r in (0, R - 1) or c in (0, C - 1)): dec[r][c] = 'B'
+    def interior(r, c): return g[r][c] == 'W' and dec[r][c] == '#'
+    # esteiras: trechos de ate 6 casas em paredes horizontais, em linhas diferentes
+    runs = []
+    for r in range(1, R - 1):
+        c = 1
+        while c < C - 1:
+            if g[r][c] == 'W':
+                e = c
+                while e < C - 1 and g[r][e] == 'W': e += 1
+                if e - c >= 3: runs.append((r, c, e - 1))
+                c = e
+            else: c += 1
+    rnd.shuffle(runs); usadas = set(); n = 0
+    for (r, c0, c1) in runs:
+        if r in usadas or n == N_ESTEIRAS: continue
+        ini = rnd.randint(c0, max(c0, c1 - 5)); fim = min(c1, ini + 5)
+        for c in range(ini, fim + 1): dec[r][c] = 'e'
+        usadas.add(r); n += 1
+    def livre_vizinho(r, c):
+        return any(g[r + dr][c + dc] in '.G' for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    cand = [(r, c) for r in range(1, R - 1) for c in range(1, C - 1) if interior(r, c) and livre_vizinho(r, c)]
+    rnd.shuffle(cand)
+    pos = []
+    for (r, c) in cand:
+        if len(pos) == sum(MAQUINAS.values()) + N_CAIXAS: break
+        if all(((r - a) ** 2 + (c - b) ** 2) ** 0.5 >= 3 for a, b in pos): pos.append((r, c))
+    tipos = [t for t, k in MAQUINAS.items() for _ in range(k)]
+    rnd.shuffle(tipos)
+    for i, (r, c) in enumerate(pos):
+        dec[r][c] = tipos[i] if i < len(tipos) else ('x' if (r + c) % 2 == 0 else 'y')
+    return [''.join(row) for row in dec]
+
 def main():
     g = gerar()
     est = (15, 1); portao = (1, 23)
@@ -59,16 +103,18 @@ def main():
                      key=lambda p: min(eu(p, o) for o in esc + B)))
     # drones: longe da estacao, das baterias e entre si
     D = []
-    for _ in range(2):
+    for _ in range(N_DRONES):
         D.append(max((p for p in cel if p not in B and p not in D and eu(p, est) > 8),
                      key=lambda p: min(eu(p, o) for o in [est] + B + D)))
     rows = [''.join(r) for r in g]
+    decor = decorar(g)
     livres = sum(r.count('.') + r.count('G') for r in rows)
     assert len(d) == livres, (len(d), livres)
     for p in B + D: assert p in d
     print('livres', livres, 'dist estacao->portao', d[(portao[0], portao[1] - 1)] + 1)
-    json.dump({'rows': rows, 'B': B, 'D': D, 'G': est, 'P': portao},
+    json.dump({'rows': rows, 'decor': decor, 'B': B, 'D': D, 'G': est, 'P': portao},
               open(os.path.join(os.path.dirname(__file__), 'mapa.json'), 'w'))
+    print('\n'.join(decor))
     for i, r in enumerate(rows):
         s = list(r)
         for (a, b) in B:

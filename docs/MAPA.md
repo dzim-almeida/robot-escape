@@ -4,7 +4,7 @@
 
 Labirinto de fábrica de **24 colunas × 18 linhas**, tile de **32 px** → área de jogo de 768 × 576 px.
 Os corredores têm 1 casa de largura e há algumas voltas (caminhos alternativos), para o robô e os drones poderem contornar uns aos outros.
-A prévia acima é gerada por `tools/gerar_sprites.py` e mostra o mapa em movimento: esteiras rolando, pegadores trabalhando, hélices dos drones e luzes da estação e do portão.
+A prévia acima é gerada por `tools/gerar_sprites.py` e mostra o mapa em movimento. O chão e as paredes são estáticos; só as máquinas e os itens se mexem.
 
 ## Grade lógica
 
@@ -59,52 +59,85 @@ private static final String[] GRADE = {
 };
 ```
 
+## Grade visual (decoração)
+
+Segunda grade, só para o `DrawPanel` escolher o desenho de cada casa. Ela não afeta colisões.
+
+```
+   012345678901234567890123
+ 0 BBBBBBBBBBBBBBBBBBBBBBBB
+ 1 B...y.........#.....#..P
+ 2 B##.eeeee.x##.x##.x.#.#B
+ 3 B.#.....#.#.#.#.......yB
+ 4 B.p####.#.#.#.#.#eeeeeeB
+ 5 B.....r.#.#...p.......#B
+ 6 B.eeeee.#.#.#.###.x##.rB
+ 7 B...#...#.p...........#B
+ 8 B.#.#.x##.####c.#.###.#B
+ 9 B.#.#...#...#...#.c...yB
+10 B.p.###.#.r.#.###.#.###B
+11 B.#.#...#.#.......#...#B
+12 B##.#.c##.#.eee.#.###.pB
+13 B...#.....r.#.y.#...#.#B
+14 B.###.#####.#.#.#.v.#.#B
+15 BG..........#.......#.#B
+16 By###y##x######v#####v#B
+17 BBBBBBBBBBBBBBBBBBBBBBBB
+```
+
+| Letra | Desenho | Quantidade | Comportamento |
+|---|---|---|---|
+| `B` | `parede.png` (borda) | — | estático |
+| `#` | `muro.png` (parede lisa) | resto | estático |
+| `.` | `piso_a.png` / `piso_b.png` (xadrez por `(linha + coluna) % 2`) | — | estático |
+| `x`, `y` | `caixa_a.png` (papelão com fita), `caixa_b.png` (container de aço) | 12 | estático |
+| `e` | `esteira.gif` | 19 casas em 4 trechos | rolando sempre |
+| `v` | `ventilador.gif` | 3 | girando sempre |
+| `c` | `painel.gif` (painel de controle) | 3 | luzes e tela sempre piscando |
+| `p` | `pegador.png` + `pegador.gif` | 5 | **aleatório** (abaixo) |
+| `r` | `prensa.png` + `prensa.gif` | 4 | **aleatório** (abaixo) |
+| `G` | `estacao.gif` | 1 | brilho pulsando |
+| `P` | `portao_fechado.gif`; vira `portao_aberto.gif` após 5 entregas | 1 | luz piscando |
+
+Poucas máquinas: são 34 casas de máquina, e as demais paredes são muros lisos ou caixas fechadas.
+
+### Pegador e prensa: movimento aleatório
+
+Cada pegador e cada prensa fica **parado** (PNG) e, de tempos em tempos, troca momentaneamente a imagem pelo GIF de ação (8 quadros × 90 ms = 720 ms), depois volta ao PNG. O PNG é igual ao primeiro quadro do GIF, então a troca é imperceptível.
+
+Cada máquina sorteia o próximo acionamento entre 2 e 8 segundos. Em Java, a cada acionamento crie uma nova instância do GIF, para ele começar do primeiro quadro:
+
+```java
+byte[] bytesGif = Files.readAllBytes(Path.of("assets/sprites/pegador.gif")); // lido 1 vez
+Image acao = Toolkit.getDefaultToolkit().createImage(bytesGif);               // nova animacao
+```
+
 ## Posições iniciais (linha, coluna)
 
 | Elemento | Posição |
 |---|---|
-| Robô (começa sobre a estação `G`) | (15, 1) |
+| Robô (começa sobre a estação `G`, imagem estática) | (15, 1) |
 | Portão `P` (canto superior direito) | (1, 23) |
 | Baterias (5) | (1, 7), (15, 17), (11, 9), (5, 15), (7, 1) |
-| Drones (2) | (1, 21), (9, 21) |
+| Drones (4) | (1, 21), (9, 21), (1, 1), (1, 13) |
 
 Validação feita na geração: as 184 casas livres são todas alcançáveis a partir da estação; baterias, drones e a casa em frente ao portão ficam em casas alcançáveis. O menor caminho da estação até o portão tem 40 passos.
 
-## Qual desenho cada `W` recebe
-
-O `DrawPanel` decide o visual pela vizinhança, sem mudar a lógica:
-
-| Regra (nesta ordem) | Desenho |
-|---|---|
-| `W` na borda do mapa | `parede.png` |
-| 3 ou mais `W` seguidos na horizontal | `esteira.gif` (esteira rolando) |
-| `W` no meio de uma coluna de `W` (a cada 3ª casa) | `pegador.gif` (máquina pegadora com garra) |
-| qualquer outro `W` | caixa fechada: `caixa_a.png` (papelão com fita) ou `caixa_b.png` (container de aço), alternando por `(linha + coluna) % 2` |
-| `.` | `piso_a.png` ou `piso_b.png` (xadrez por `(linha + coluna) % 2`) |
-| `G` | `estacao.gif` |
-| `P` | `portao_fechado.gif`; vira `portao_aberto.gif` após 5 entregas |
-
 ## Sprites (`assets/sprites/`, 32 × 32 px)
 
-| Arquivo | Tipo | Animação |
-|---|---|---|
-| `piso_a.png`, `piso_b.png` | PNG | estático |
-| `parede.png` | PNG | estático |
-| `caixa_a.png`, `caixa_b.png` | PNG | estático (caixas fechadas) |
-| `esteira.gif` | GIF | esteira rolando |
-| `pegador.gif` | GIF | garra desce, fecha, pega a caixa, sobe e abre |
-| `estacao.gif` | GIF | brilho pulsando |
-| `portao_fechado.gif` | GIF | luz vermelha piscando |
-| `portao_aberto.gif` | GIF | seta verde pulsando |
-| `bateria.gif` | GIF (transparente) | brilho |
-| `drone.gif` | GIF (transparente) | hélices girando |
-| `robo_vazio.gif`, `robo_carregando.gif` | GIF (transparente) | luz da antena piscando |
-
-Todos os GIFs têm 8 quadros de 90 ms em loop infinito.
+| Arquivo | Tipo |
+|---|---|
+| `piso_a.png`, `piso_b.png`, `parede.png`, `muro.png`, `caixa_a.png`, `caixa_b.png` | PNG estático |
+| `robo_vazio.png`, `robo_carregando.png` | PNG estático (transparente) |
+| `pegador.png`, `prensa.png` | PNG parado (primeiro quadro do GIF) |
+| `pegador.gif`, `prensa.gif` | GIF de ação, 8 quadros de 90 ms |
+| `esteira.gif`, `ventilador.gif`, `painel.gif` | GIF contínuo |
+| `estacao.gif`, `portao_fechado.gif`, `portao_aberto.gif` | GIF contínuo |
+| `bateria.gif`, `drone.gif` | GIF contínuo (transparente) |
 
 ## Como desenhar GIFs animados em Java Swing
 
-Carregue cada imagem **uma vez** com `ImageIcon` e use o próprio `DrawPanel` como observador:
+Carregue cada GIF contínuo **uma vez** com `ImageIcon` e use o próprio `DrawPanel` como observador:
 
 ```java
 Image esteira = new ImageIcon("assets/sprites/esteira.gif").getImage();
@@ -118,6 +151,6 @@ O `Toolkit` avança os quadros sozinho e avisa o painel (`this`) a cada quadro n
 
 ```bash
 pip install pillow
-python3 tools/gerar_mapa.py      # labirinto (semente fixa) -> tools/mapa.json
+python3 tools/gerar_mapa.py      # labirinto, drones e decoração (semente fixa) -> tools/mapa.json
 python3 tools/gerar_sprites.py   # sprites e prévia
 ```

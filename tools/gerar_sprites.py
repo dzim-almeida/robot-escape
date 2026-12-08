@@ -1,6 +1,6 @@
 """Gera os sprites (GIF/PNG, 32x32) e a previa animada do mapa do Robot Escape (le tools/mapa.json, criado por gerar_mapa.py).
 Uso: python3 tools/gerar_sprites.py   (requer Pillow)
-Todos os GIFs tem 8 quadros de 90 ms; a mesma linha do tempo vale para a previa."""
+Todos os GIFs tem 8 quadros de 90 ms (um ciclo = 720 ms). Pegador e prensa tem PNG parado + GIF de acao."""
 import json, math, os
 from PIL import Image, ImageDraw
 
@@ -74,6 +74,66 @@ def pegador(t):
     if 0.35 <= ph <= 0.65:                                   # segurando uma caixa
         d.rectangle([cx - 11, y + 32, cx + 11, y + 52], fill=(176, 108, 40, 255), outline=(80, 44, 14, 255), width=3)
     d.rectangle([20, 108, S - 21, 120], fill=(90, 90, 100, 255), outline=(30, 30, 36, 255), width=3)
+    return fin(im)
+
+def muro():
+    im, d = new((60, 62, 72, 255))
+    d.rectangle([0, 0, S - 1, S - 1], outline=(30, 30, 38, 255), width=4)
+    d.line([6, 64, S - 7, 64], fill=(40, 42, 50, 255), width=4)
+    d.line([6, 68, S - 7, 68], fill=(84, 86, 98, 255), width=2)
+    for x, y in ((20, 20), (S - 21, 20), (20, S - 21), (S - 21, S - 21)):
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=(104, 106, 118, 255))
+    return fin(im)
+
+def prensa(t):
+    """Prensa hidraulica: a cabeca desce, bate na chapa e sobe."""
+    im, d = base_machine()
+    for x in (20, S - 21):
+        d.rectangle([x - 5, 10, x + 5, S - 12], fill=(120, 124, 136, 255), outline=(30, 30, 36, 255), width=2)
+    ph = (t % N) / N
+    desce = 0.5 - 0.5 * math.cos(2 * math.pi * ph) if ph < 0.5 else 0.5 - 0.5 * math.cos(2 * math.pi * ph)
+    y = 14 + 52 * desce
+    d.rectangle([56, 8, 72, y], fill=(190, 192, 202, 255), outline=(30, 30, 36, 255), width=3)
+    d.rectangle([24, y, S - 25, y + 26], fill=(90, 96, 112, 255), outline=(30, 30, 36, 255), width=4)
+    for x in range(30, S - 30, 24):
+        d.polygon([(x, y + 26), (x + 12, y + 26), (x + 6, y + 20)], fill=(240, 180, 30, 255))
+    d.rectangle([16, 100, S - 17, 118], fill=(70, 74, 86, 255), outline=(30, 30, 36, 255), width=3)
+    d.rectangle([34, 94, S - 35, 100], fill=(176, 120, 60, 255))
+    if desce > 0.92:
+        for dx in (-34, 34):
+            d.polygon([(64 + dx, 96), (64 + dx + 8, 84), (64 + dx + 14, 98)], fill=(255, 230, 120, 255))
+    return fin(im)
+
+def ventilador(t):
+    """Ventilador industrial girando."""
+    im, d = base_machine()
+    cx = cy = S // 2
+    d.ellipse([10, 10, S - 11, S - 11], fill=(24, 24, 30, 255), outline=(120, 124, 136, 255), width=6)
+    a0 = t * 22.5
+    for k in range(4):
+        a = math.radians(a0 + k * 90)
+        pts = [(cx, cy)]
+        for da in (-4, 14, 28):
+            aa = a + math.radians(da)
+            pts.append((cx + 46 * math.cos(aa), cy + 46 * math.sin(aa)))
+        d.polygon(pts, fill=(150, 200, 230, 255), outline=(30, 40, 60, 255))
+    d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=(90, 96, 112, 255), outline=(30, 30, 36, 255), width=3)
+    return fin(im)
+
+def painel(t):
+    """Painel de controle com luzes piscando e tela com barras."""
+    im, d = base_machine()
+    d.rounded_rectangle([14, 12, S - 15, S - 13], radius=8, fill=(78, 82, 96, 255), outline=(30, 30, 36, 255), width=4)
+    d.rectangle([26, 24, S - 27, 66], fill=(10, 30, 24, 255), outline=(30, 30, 36, 255), width=3)
+    for i in range(5):
+        h = 8 + int(14 * (0.5 + 0.5 * math.sin(2 * math.pi * (t / N) + i * 1.3)))
+        d.rectangle([32 + i * 14, 62 - h, 40 + i * 14, 62], fill=(70, 230, 140, 255))
+    cores = [(255, 70, 60, 255), (250, 200, 40, 255), (70, 220, 90, 255)]
+    for i, c in enumerate(cores):
+        on = (t + i * 3) % 6 < 3
+        col = c if on else tuple(int(v * 0.35) for v in c[:3]) + (255,)
+        d.ellipse([30 + i * 28, 78, 48 + i * 28, 96], fill=col, outline=(30, 30, 36, 255), width=3)
+    d.rectangle([30, 104, S - 31, 110], fill=(40, 42, 50, 255))
     return fin(im)
 
 def caixa(v):
@@ -202,47 +262,54 @@ if __name__ == "__main__":
     floor(0).save(os.path.join(SPR, "piso_a.png")); floor(1).save(os.path.join(SPR, "piso_b.png"))
     wall().save(os.path.join(SPR, "parede.png"))
     caixa(0).save(os.path.join(SPR, "caixa_a.png")); caixa(1).save(os.path.join(SPR, "caixa_b.png"))
-    anim(conveyor, "esteira"); anim(pegador, "pegador")
+    muro().save(os.path.join(SPR, "muro.png"))
+    anim(conveyor, "esteira"); anim(ventilador, "ventilador"); anim(painel, "painel")
+    for fn, nome in ((pegador, "pegador"), (prensa, "prensa")):     # PNG parado + GIF de acao
+        fn(0).save(os.path.join(SPR, nome + ".png")); anim(fn, nome)
     anim(station, "estacao"); anim(gate_closed, "portao_fechado"); anim(gate_open, "portao_aberto")
     anim(battery, "bateria", True); anim(drone, "drone", True)
-    anim(lambda t: robot(t, False), "robo_vazio", True); anim(lambda t: robot(t, True), "robo_carregando", True)
+    robot(0, False).save(os.path.join(SPR, "robo_vazio.png")); robot(0, True).save(os.path.join(SPR, "robo_carregando.png"))
 
-    # previa animada do mapa
+    # previa animada do mapa: 24 quadros; pegadores e prensas acionam em momentos sorteados
+    import random
     m = json.load(open(os.path.join(os.path.dirname(__file__), "mapa.json")))
-    rows = m["rows"]; R, C = len(rows), len(rows[0])
-    def eh(r, c): return 0 <= r < R and 0 <= c < C and rows[r][c] == "W"
-    def tipo(r, c):
-        if rows[r][c] != "W": return None
-        if r in (0, R - 1) or c in (0, C - 1): return "parede"
-        h = 1; k = c - 1
-        while eh(r, k): h += 1; k -= 1
-        k = c + 1
-        while eh(r, k): h += 1; k += 1
-        if h >= 3: return "esteira"
-        top = r
-        while eh(top - 1, c) and 0 < top - 1: top -= 1
-        if (r - top) % 3 == 1: return "pegador"
-        return "caixa_a" if (r + c) % 2 == 0 else "caixa_b"
-    fns = {"esteira": conveyor, "pegador": pegador}
+    rows, dec = m["rows"], m["decor"]; R, C = len(rows), len(rows[0])
+    NF = 24
+    rnd = random.Random(5)
+    inicio = {}
+    for r in range(R):
+        for c in range(C):
+            if dec[r][c] in "pr" and rnd.random() < 0.7: inicio[(r, c)] = rnd.randrange(NF)
+    cont = {"e": conveyor, "v": ventilador, "c": painel}
+    ativ = {"p": pegador, "r": prensa}
+    fixo = {"B": wall(), "#": muro(), "x": caixa(0), "y": caixa(1)}
     frames = []
-    for t in range(N):
+    for t in range(NF):
         im = Image.new("RGBA", (C * T, R * T))
         for r in range(R):
             for c in range(C):
-                ch = rows[r][c]; ty = tipo(r, c)
+                ch = dec[r][c]
                 if ch == "G": tile = station(t)
                 elif ch == "P": tile = gate_closed(t)
-                elif ty == "parede": tile = wall()
-                elif ty in ("caixa_a", "caixa_b"): tile = caixa(0 if ty == "caixa_a" else 1)
-                elif ty: tile = fns[ty](t)
+                elif ch in fixo: tile = fixo[ch]
+                elif ch in cont: tile = cont[ch](t)
+                elif ch in ativ:
+                    k = (t - inicio.get((r, c), 99)) % NF
+                    tile = ativ[ch](k) if k < N else ativ[ch](0)
                 else: tile = floor((r + c) % 2)
                 im.paste(tile, (c * T, r * T))
         for (r, c) in m["B"]: im.alpha_composite(battery(t), (c * T, r * T))
         for (r, c) in m["D"]: im.alpha_composite(drone(t), (c * T, r * T))
         gr, gc = m["G"]
-        im.alpha_composite(robot(t, False), (gc * T, gr * T))
+        im.alpha_composite(robot(0, False), (gc * T, gr * T))
         frames.append(im)
     os.makedirs(os.path.join(OUT, "mapa"), exist_ok=True)
     frames[0].convert("RGB").save(os.path.join(OUT, "mapa", "mapa-preview.png"))
-    save_gif(frames, os.path.join(OUT, "mapa", "mapa-preview.gif"), False)
+    # paleta unica para todos os quadros: o GIF guarda so as diferencas e fica bem menor
+    colagem = Image.new("RGB", (C * T, R * T * 3))
+    for i, k in enumerate((0, 5, 13)): colagem.paste(frames[k].convert("RGB"), (0, i * R * T))
+    pal = colagem.quantize(colors=96, dither=Image.Dither.NONE)
+    q = [f.convert("RGB").quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    q[0].save(os.path.join(OUT, "mapa", "mapa-preview.gif"), save_all=True, append_images=q[1:],
+              duration=MS, loop=0, optimize=False)
     print("ok")
