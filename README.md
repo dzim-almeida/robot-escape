@@ -5,7 +5,7 @@ O design visual do jogo (mapa, HUD e personagens) está no board do projeto; est
 
 ## 1. Ideia do jogo
 
-Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **2 drones** que andam pelo mapa todo.
+Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **estação de recarga** e fugir pelo **portão**, desviando de **4 drones** que andam pelo mapa todo.
 
 | Papel no enunciado | No jogo | Classe |
 |---|---|---|
@@ -24,37 +24,17 @@ Um robô numa fábrica precisa pegar **5 baterias**, entregar cada uma na **esta
 | Pontuação | **entrega** na estação (0 a 5), não a coleta |
 | Bloqueios | paredes, máquinas, bordas e o portão fechado |
 | Movimento dos drones | andam pelo mapa todo, cada um na sua própria Thread (ver abaixo) |
-| Derrota | drone na mesma casa do robô |
+| Vidas | 3; drone na mesma casa do robô tira 1 vida, o robô volta à estação, solta a bateria que levava e fica 2 s invencível |
+| Derrota | 0 vidas |
 | Vitória | 5 entregas abrem o portão; chegar nele vence |
 
 Exemplo do HUD: 2 entregas → 270 − 2×15 = 240 ms; 3 coletas → 420 − 3×35 = 315 ms.
 
-### Mapa (15 colunas × 11 linhas)
+### Mapa
 
-```
-WWWWWWWWWWWWWWW   linha 0
-W.....W.......W   linha 1
-W.WWW.W.WWW.W.W   linha 2
-W.W.......W.W.W   linha 3
-W.W.WWWWW.W...W   linha 4
-WG....W.....W.P   linha 5
-W.W.W...W.WWW.W   linha 6
-W...W.W.W.....W   linha 7
-W.WWW.W.WWWWW.W   linha 8
-W.....W.......W   linha 9
-WWWWWWWWWWWWWWW   linha 10
-```
+Labirinto de fábrica de **24 colunas × 18 linhas** (tile de 32 px, 768 × 576 px) com elementos animados em GIF. Grade, posições iniciais, regras de desenho e sprites: [`docs/MAPA.md`](docs/MAPA.md).
 
-`W` = parede/máquina · `.` = chão · `G` = estação de recarga · `P` = portão. A grade tem só esses quatro caracteres; baterias e drones são objetos nas listas.
-
-| Elemento | Posições (linha, coluna) |
-|---|---|
-| Robô (início) | (5, 1), sobre a estação |
-| Baterias | (1, 4), (1, 12), (7, 12), (9, 3), (9, 10) |
-| Estação `G` | (5, 1) |
-| Portão `P` | (5, 14) |
-| Drone 1 | começa em (3, 6) |
-| Drone 2 | começa em (2, 13) |
+![Prévia animada do mapa](assets/mapa/mapa-preview.gif)
 
 ### Como o drone anda
 
@@ -75,7 +55,7 @@ flowchart TD
     B --> C["cria Jogo: Mapa, Robo, List&lt;Bateria&gt;, List&lt;Drone&gt;"]
     C --> D["monta HUDPanel (topo) + DrawPanel (centro)"]
     D --> E["liga GameKeyHandler ao DrawPanel"]
-    E --> F["inicia Threads: LoopDoJogo + DroneThread x2"]
+    E --> F["inicia Threads: LoopDoJogo + DroneThread x4"]
     F --> G{"jogo em andamento?"}
     G -- tecla --> H["GameKeyHandler muda a direção do Robo"]
     H --> G
@@ -176,6 +156,9 @@ Mesmo padrão de pacotes do repositório de exemplo da disciplina (`br.ufc.quixa
 robot-escape/
 ├── README.md
 ├── TRABALHO_FINAL.md          (requisitos do professor)
+├── docs/MAPA.md               (grade, sprites e regras de desenho)
+├── assets/                    (sprites GIF/PNG e prévia do mapa)
+├── tools/                     (geradores do mapa e dos sprites)
 └── src/br/ufc/quixada/robotescape/
     ├── Main.java
     ├── modelo/
@@ -201,7 +184,7 @@ robot-escape/
 
 | Frente | Entrega | Classes |
 |---|---|---|
-| 1 | Mapa e baterias | `Mapa`, `Bateria`, `List<Bateria>` |
+| 1 | Mapa e baterias | `Mapa`, `Bateria`, `List<Bateria>` (grade em `docs/MAPA.md`) |
 | 2 | Robô e teclado | `Robo`, `GameKeyHandler` |
 | 3 | Drones e movimento aleatório | `Drone`, `DroneThread` |
 | 4 | Desenho e HUD | `DrawPanel`, `HUDPanel` |
@@ -219,13 +202,13 @@ robot-escape/
 ### Jogo
 
 - [ ] Pelo menos 3 entidades (Herói, Inimigo, Ouro) — `Robo`, `Drone`, `Bateria`
-- [ ] Desenhar (paint) as 3 entidades — `desenhar()` com Java2D
+- [ ] Desenhar (paint) as 3 entidades — `desenhar()` com imagens GIF animadas (`drawImage`)
 - [ ] Pelo menos 2 entidades se movem — `Robo` e `Drone`
 - [ ] Contagem de pontos — entregas de 0 a 5 no HUD
 
 ### Conceitos de POO
 
-- [ ] **Threads** — `LoopDoJogo` e `DroneThread` (×2)
+- [ ] **Threads** — `LoopDoJogo` e `DroneThread` (×4, uma por drone)
 - [ ] **List** (`ArrayList`/`Vector`) — `ArrayList<Bateria>`, `ArrayList<Drone>`, `ArrayList<Entidade>`
 - [ ] **Herança** (`extends`) — `Robo`, `Drone`, `Bateria` estendem `Entidade`
 - [ ] **Interface** (`implements`) — `Desenhavel` e `Movel`
@@ -264,6 +247,7 @@ Branches planejados (um por frente):
 |---|---|
 | `feature/base-entidade-e-interfaces` | `Entidade`, `Desenhavel`, `Movel` |
 | `feature/mapa-e-baterias` | `Mapa`, `Bateria`, `List<Bateria>` |
+| `feature/mapa-fabrica-e-sprites` | labirinto 24×18 e sprites animados (GIF) |
 | `feature/robo-e-teclado` | `Robo`, `GameKeyHandler` |
 | `feature/drones-com-threads` | `Drone`, `DroneThread` |
 | `feature/tela-e-hud` | `MainFramePanel`, `DrawPanel`, `HUDPanel` |
