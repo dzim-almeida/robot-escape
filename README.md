@@ -31,7 +31,7 @@ Exemplo do HUD: 2 entregas → 270 − 2×15 = 240 ms; 3 coletas → 420 − 3×
 
 ### Mapa
 
-Mapa de fábrica de **32 colunas × 28 linhas** (tile de 32 px, 1024 × 896 px) com elementos animados em GIF. Grade, posições iniciais, regras de desenho e sprites: [`docs/MAPA.md`](docs/MAPA.md).
+Labirinto de fábrica de **24 colunas × 18 linhas** (tile de 32 px, 768 × 576 px) com elementos animados em GIF. Grade, posições iniciais, regras de desenho e sprites: [`docs/MAPA.md`](docs/MAPA.md).
 
 ![Prévia animada do mapa](assets/mapa/mapa-preview.gif)
 
@@ -157,7 +157,7 @@ robot-escape/
 ├── TRABALHO_FINAL.md          (requisitos do professor)
 ├── docs/MAPA.md               (grade, sprites e regras de desenho)
 ├── assets/                    (sprites GIF/PNG e prévia do mapa)
-├── tools/                     (gerador dos sprites)
+├── tools/                     (geradores do mapa e dos sprites)
 └── src/br/ufc/quixada/robotescape/
     ├── Main.java
     ├── modelo/
@@ -246,7 +246,7 @@ Branches planejados (um por frente):
 |---|---|
 | `feature/base-entidade-e-interfaces` | `Entidade`, `Desenhavel`, `Movel` |
 | `feature/mapa-e-baterias` | `Mapa`, `Bateria`, `List<Bateria>` |
-| `feature/mapa-fabrica-e-sprites` | design do mapa 32×28 e sprites animados (GIF) |
+| `feature/mapa-fabrica-e-sprites` | labirinto 24×18 e sprites animados (GIF) |
 | `feature/robo-e-teclado` | `Robo`, `GameKeyHandler` |
 | `feature/drones-com-threads` | `Drone`, `DroneThread` |
 | `feature/tela-e-hud` | `MainFramePanel`, `DrawPanel`, `HUDPanel` |

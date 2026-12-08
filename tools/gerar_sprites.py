@@ -1,4 +1,4 @@
-"""Gera os sprites (GIF/PNG, 32x32) e a previa animada do mapa do Robot Escape.
+"""Gera os sprites (GIF/PNG, 32x32) e a previa animada do mapa do Robot Escape (le tools/mapa.json, criado por gerar_mapa.py).
 Uso: python3 tools/gerar_sprites.py   (requer Pillow)
 Todos os GIFs tem 8 quadros de 90 ms; a mesma linha do tempo vale para a previa."""
 import json, math, os
@@ -55,57 +55,42 @@ def conveyor(t):
                   fill=(120, 120, 130, 255))
     return fin(im)
 
-def gear(t):
+def pegador(t):
+    """Maquina pegadora (portico com garra): a garra desce, fecha, sobe e abre."""
     im, d = base_machine()
-    cx = cy = S // 2
-    ang = t * 45 / N
-    pts = []
-    for i in range(16):
-        a = math.radians(ang + i * 22.5)
-        r = 52 if i % 2 == 0 else 40
-        for da in (-6, 6) if i % 2 == 0 else (-8, 8):
-            aa = a + math.radians(da)
-            pts.append((cx + r * math.cos(aa), cy + r * math.sin(aa)))
-    d.polygon(pts, fill=(150, 150, 160, 255), outline=(30, 30, 36, 255))
-    d.ellipse([cx - 18, cy - 18, cx + 18, cy + 18], fill=(70, 70, 80, 255), outline=(30, 30, 36, 255), width=4)
-    d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=(30, 30, 36, 255))
+    d.rectangle([6, 8, S - 7, 26], fill=(240, 180, 30, 255), outline=(30, 30, 36, 255), width=3)
+    for x in range(10, S - 10, 24):
+        d.polygon([(x, 8), (x + 12, 8), (x + 4, 26), (x - 8, 26)], fill=(30, 30, 36, 255))
+    ph = (t % N) / N
+    desce = 0.5 - 0.5 * math.cos(2 * math.pi * ph)        # 0 em cima, 1 embaixo
+    y = 34 + 40 * desce
+    abre = 18 if ph < 0.25 or ph > 0.75 else 7              # garra aberta em cima e fechada embaixo
+    cx = 64
+    d.line([cx, 26, cx, y], fill=(190, 190, 200, 255), width=6)
+    d.rectangle([cx - 16, y, cx + 16, y + 12], fill=(232, 100, 40, 255), outline=(30, 30, 36, 255), width=3)
+    for sg in (-1, 1):
+        d.line([cx + sg * 12, y + 12, cx + sg * (abre + 6), y + 40], fill=(30, 30, 36, 255), width=12)
+        d.line([cx + sg * 12, y + 12, cx + sg * (abre + 6), y + 40], fill=(210, 210, 220, 255), width=6)
+    if 0.35 <= ph <= 0.65:                                   # segurando uma caixa
+        d.rectangle([cx - 11, y + 32, cx + 11, y + 52], fill=(176, 108, 40, 255), outline=(80, 44, 14, 255), width=3)
+    d.rectangle([20, 108, S - 21, 120], fill=(90, 90, 100, 255), outline=(30, 30, 36, 255), width=3)
     return fin(im)
 
-def arm(t):
+def caixa(v):
+    """Caixas fechadas e lacradas. v=0: papelao com fita; v=1: container de aco com trava."""
     im, d = base_machine()
-    d.rectangle([34, 98, 94, 116], fill=(90, 90, 100, 255), outline=(30, 30, 36, 255), width=3)
-    px, py = 64, 96
-    a1 = math.radians(-100 + 35 * math.sin(2 * math.pi * t / N))
-    ex, ey = px + 40 * math.cos(a1), py + 40 * math.sin(a1)
-    a2 = a1 + math.radians(70 - 40 * math.sin(2 * math.pi * t / N))
-    hx, hy = ex + 34 * math.cos(a2), ey + 34 * math.sin(a2)
-    d.line([px, py, ex, ey], fill=(30, 30, 36, 255), width=20)
-    d.line([ex, ey, hx, hy], fill=(30, 30, 36, 255), width=18)
-    d.line([px, py, ex, ey], fill=(232, 100, 40, 255), width=13)
-    d.line([ex, ey, hx, hy], fill=(232, 100, 40, 255), width=11)
-    for x, y, r in ((px, py, 10), (ex, ey, 9), (hx, hy, 7)):
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(60, 60, 70, 255), outline=(30, 30, 36, 255), width=3)
-    return fin(im)
-
-def head(t):
-    im, d = base_machine()
-    d.rectangle([56, 84, 72, 116], fill=(170, 170, 178, 255), outline=(30, 30, 36, 255), width=3)
-    d.rounded_rectangle([26, 24, 102, 88], radius=12, fill=(215, 215, 222, 255), outline=(30, 30, 36, 255), width=4)
-    d.rounded_rectangle([36, 40, 92, 68], radius=8, fill=(30, 40, 70, 255))
-    if t == 6:
-        d.line([46, 54, 58, 54], fill=(90, 190, 255, 255), width=4)
-        d.line([70, 54, 82, 54], fill=(90, 190, 255, 255), width=4)
+    if v == 0:
+        d.rectangle([12, 14, S - 13, S - 13], fill=(190, 130, 60, 255), outline=(80, 44, 14, 255), width=5)
+        d.rectangle([12, 14, S - 13, 38], fill=(206, 148, 76, 255), outline=(80, 44, 14, 255), width=4)
+        d.rectangle([54, 14, 74, S - 13], fill=(226, 196, 120, 255))
+        d.rectangle([22, 74, 48, 96], fill=(250, 250, 245, 255), outline=(80, 44, 14, 255), width=2)
+        d.line([26, 82, 44, 82], fill=(80, 44, 14, 255), width=3); d.line([26, 89, 40, 89], fill=(80, 44, 14, 255), width=3)
     else:
-        d.ellipse([46, 48, 58, 60], fill=(90, 190, 255, 255))
-        d.ellipse([70, 48, 82, 60], fill=(90, 190, 255, 255))
-    return fin(im)
-
-def crate():
-    im, d = base_machine()
-    d.rectangle([14, 14, S - 15, S - 15], fill=(176, 108, 40, 255), outline=(80, 44, 14, 255), width=5)
-    d.line([14, 14, S - 15, S - 15], fill=(110, 64, 20, 255), width=6)
-    d.line([S - 15, 14, 14, S - 15], fill=(110, 64, 20, 255), width=6)
-    d.rectangle([34, 34, S - 35, S - 35], outline=(110, 64, 20, 255), width=4)
+        d.rectangle([10, 14, S - 11, S - 13], fill=(70, 100, 130, 255), outline=(24, 36, 52, 255), width=5)
+        for x in range(26, S - 14, 22):
+            d.line([x, 18, x, S - 17], fill=(50, 76, 102, 255), width=5)
+        d.rectangle([52, 54, 76, 80], fill=(240, 180, 30, 255), outline=(24, 36, 52, 255), width=4)
+        d.ellipse([60, 62, 68, 70], fill=(24, 36, 52, 255))
     return fin(im)
 
 # ---------- estacao e portao ----------
@@ -215,25 +200,30 @@ def anim(fn, name, transparent=False):
 if __name__ == "__main__":
     os.makedirs(SPR, exist_ok=True)
     floor(0).save(os.path.join(SPR, "piso_a.png")); floor(1).save(os.path.join(SPR, "piso_b.png"))
-    wall().save(os.path.join(SPR, "parede.png")); crate().save(os.path.join(SPR, "caixa.png"))
-    anim(conveyor, "esteira"); anim(gear, "engrenagem"); anim(arm, "braco"); anim(head, "cabeca")
+    wall().save(os.path.join(SPR, "parede.png"))
+    caixa(0).save(os.path.join(SPR, "caixa_a.png")); caixa(1).save(os.path.join(SPR, "caixa_b.png"))
+    anim(conveyor, "esteira"); anim(pegador, "pegador")
     anim(station, "estacao"); anim(gate_closed, "portao_fechado"); anim(gate_open, "portao_aberto")
     anim(battery, "bateria", True); anim(drone, "drone", True)
     anim(lambda t: robot(t, False), "robo_vazio", True); anim(lambda t: robot(t, True), "robo_carregando", True)
 
     # previa animada do mapa
-    m = json.load(open(os.path.join(os.path.dirname(__file__), "mapa32.json")))
+    m = json.load(open(os.path.join(os.path.dirname(__file__), "mapa.json")))
     rows = m["rows"]; R, C = len(rows), len(rows[0])
+    def eh(r, c): return 0 <= r < R and 0 <= c < C and rows[r][c] == "W"
     def tipo(r, c):
         if rows[r][c] != "W": return None
         if r in (0, R - 1) or c in (0, C - 1): return "parede"
-        run = 1; k = c - 1
-        while k >= 0 and rows[r][k] == "W": run += 1; k -= 1
+        h = 1; k = c - 1
+        while eh(r, k): h += 1; k -= 1
         k = c + 1
-        while k < C and rows[r][k] == "W": run += 1; k += 1
-        if run >= 3: return "esteira"
-        return ["braco", "engrenagem", "cabeca", "caixa"][(r * 5 + c * 3) % 4]
-    fns = {"esteira": conveyor, "engrenagem": gear, "braco": arm, "cabeca": head}
+        while eh(r, k): h += 1; k += 1
+        if h >= 3: return "esteira"
+        top = r
+        while eh(top - 1, c) and 0 < top - 1: top -= 1
+        if (r - top) % 3 == 1: return "pegador"
+        return "caixa_a" if (r + c) % 2 == 0 else "caixa_b"
+    fns = {"esteira": conveyor, "pegador": pegador}
     frames = []
     for t in range(N):
         im = Image.new("RGBA", (C * T, R * T))
@@ -243,13 +233,14 @@ if __name__ == "__main__":
                 if ch == "G": tile = station(t)
                 elif ch == "P": tile = gate_closed(t)
                 elif ty == "parede": tile = wall()
-                elif ty == "caixa": tile = crate()
+                elif ty in ("caixa_a", "caixa_b"): tile = caixa(0 if ty == "caixa_a" else 1)
                 elif ty: tile = fns[ty](t)
                 else: tile = floor((r + c) % 2)
                 im.paste(tile, (c * T, r * T))
         for (r, c) in m["B"]: im.alpha_composite(battery(t), (c * T, r * T))
         for (r, c) in m["D"]: im.alpha_composite(drone(t), (c * T, r * T))
-        im.alpha_composite(robot(t, False), (1 * T, 14 * T))
+        gr, gc = m["G"]
+        im.alpha_composite(robot(t, False), (gc * T, gr * T))
         frames.append(im)
     os.makedirs(os.path.join(OUT, "mapa"), exist_ok=True)
     frames[0].convert("RGB").save(os.path.join(OUT, "mapa", "mapa-preview.png"))
