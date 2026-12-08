@@ -14,10 +14,26 @@ import javax.swing.ImageIcon;
  */
 public final class Sprites {
 
-    private static final String PASTA = "assets/sprites/";
+    private static final String PASTA = pastaDosSprites();
     private static final Map<String, Image> CACHE = new HashMap<>();
 
     private Sprites() {
+    }
+
+    /** Aceita rodar da pasta do projeto ou de uma subpasta (ex.: out/). */
+    private static String pastaDosSprites() {
+        for (String base : new String[] {"", "../", "../../"}) {
+            if (new File(base + "assets/sprites").isDirectory()) {
+                return base + "assets/sprites/";
+            }
+        }
+        return "assets/sprites/";
+    }
+
+    /** Nova instância do GIF: a animação recomeça do primeiro quadro (usado por pegador e prensa). */
+    public static Image novaAnimacao(String nome) {
+        File arquivo = new File(PASTA + nome);
+        return arquivo.exists() ? new ImageIcon(arquivo.getPath()).getImage() : null;
     }
 
     /** Devolve a imagem, ou null se o arquivo não existir. */
