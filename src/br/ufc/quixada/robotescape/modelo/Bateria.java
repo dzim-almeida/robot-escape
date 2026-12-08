@@ -13,7 +13,7 @@ import br.ufc.quixada.robotescape.visao.Sprites;
  */
 public class Bateria extends Entidade {
 
-    private boolean coletada = false;
+    private volatile boolean coletada = false;
 
     public Bateria(int linha, int coluna) {
         super(linha, coluna);
